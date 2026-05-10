@@ -11,7 +11,7 @@ from pydantic import BaseModel, EmailStr
 
 app = FastAPI(title="Order Service & API Gateway")
 
-# CORS Middleware for Frontend
+# Middleware CORS para el Frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], # For development
@@ -20,7 +20,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Setup Environment Variables
+# Configuración de Variables de Entorno
 RABBITMQ_HOST = os.environ.get("RABBITMQ_HOST", "localhost")
 EXCHANGE_NAME = "sales_exchange"
 ROUTING_KEY = "order.new"
@@ -36,11 +36,17 @@ class Color:
     RESET = '\033[0m'
 
 def log_message(service: str, status: str, message: str, order_id: str = None):
+    """
+    Registra mensajes en la consola con formato y colores para facilitar su lectura.
+    """
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     order_context = f" [ORDER:{order_id}]" if order_id else ""
     print(f"{Color.BLUE}[{timestamp}]{Color.RESET} {Color.WHITE}[{service}] [{status}]{order_context} {message}{Color.RESET}", flush=True)
 
 def get_rabbitmq_connection() -> pika.BlockingConnection:
+    """
+    Establece y devuelve una conexión bloqueante con el servidor RabbitMQ.
+    """
     try:
         connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST))
         return connection
@@ -49,6 +55,9 @@ def get_rabbitmq_connection() -> pika.BlockingConnection:
         raise HTTPException(status_code=503, detail="Service Unavailable: Message Broker is down")
 
 def get_db_connection():
+    """
+    Establece y devuelve una conexión con la base de datos MySQL.
+    """
     try:
         return pymysql.connect(
             host=DB_HOST,
@@ -68,6 +77,10 @@ class OrderRequest(BaseModel):
 
 @app.on_event("startup")
 def startup_event():
+    """
+    Evento de inicio de la aplicación FastAPI.
+    Verifica y establece la conexión con RabbitMQ, declarando el exchange necesario.
+    """
     log_message("OrderService", "STARTUP", "Starting Order Service, checking RabbitMQ connection...")
     retries = 5
     while retries > 0:
@@ -88,6 +101,9 @@ def startup_event():
 
 @app.get("/products")
 def get_products():
+    """
+    Ruta para obtener la lista de todos los productos disponibles desde la base de datos.
+    """
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
@@ -102,6 +118,9 @@ def get_products():
 
 @app.get("/orders")
 def get_orders():
+    """
+    Ruta para obtener los últimos 50 pedidos registrados en la base de datos, ordenados por fecha de creación descendente.
+    """
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
@@ -116,6 +135,10 @@ def get_orders():
 
 @app.post("/orders", status_code=status.HTTP_202_ACCEPTED)
 async def create_order(order: OrderRequest):
+    """
+    Ruta para crear un nuevo pedido.
+    Publica el pedido en la cola de RabbitMQ para su procesamiento asíncrono.
+    """
     if order.cantidad <= 0:
         raise HTTPException(status_code=400, detail="Cantidad debe ser mayor a 0")
         

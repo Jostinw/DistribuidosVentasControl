@@ -4,12 +4,19 @@ import { ShoppingCart, Server, Activity, Package, CheckCircle, XCircle, Clock } 
 
 const API_BASE_URL = 'http://localhost:5000';
 
+/**
+ * Componente principal de la aplicación.
+ * Gestiona el estado de los productos, los pedidos y la interfaz de usuario.
+ */
 function App() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
+  /**
+   * Obtiene la lista de productos disponibles desde el backend.
+   */
   const fetchProducts = async () => {
     try {
       const response = await axios.get(`${API_BASE_URL}/products`);
@@ -19,6 +26,9 @@ function App() {
     }
   };
 
+  /**
+   * Obtiene los últimos pedidos registrados desde el backend.
+   */
   const fetchOrders = async () => {
     try {
       const response = await axios.get(`${API_BASE_URL}/orders`);
@@ -31,7 +41,7 @@ function App() {
   useEffect(() => {
     fetchProducts();
     fetchOrders();
-    // Polling every 2 seconds for live tracking
+    // Consultar cada 2 segundos para seguimiento en vivo
     const interval = setInterval(() => {
       fetchProducts();
       fetchOrders();
@@ -39,6 +49,12 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  /**
+   * Maneja el proceso de compra de un producto.
+   * Envía la solicitud al backend y actualiza la lista de pedidos.
+   * 
+   * @param {number} productId - ID del producto a comprar.
+   */
   const handleBuy = async (productId) => {
     setLoading(true);
     setMessage('Procesando pedido...');
@@ -49,7 +65,7 @@ function App() {
         cantidad: 1
       });
       setTimeout(() => setMessage(''), 3000);
-      fetchOrders(); // Immediately fetch to see PENDING status
+      fetchOrders(); // Consultar inmediatamente para ver el estado PENDIENTE
     } catch (error) {
       setMessage('Error al procesar el pedido');
       setTimeout(() => setMessage(''), 3000);
@@ -58,6 +74,12 @@ function App() {
     }
   };
 
+  /**
+   * Devuelve el icono correspondiente según el estado del pedido.
+   * 
+   * @param {string} status - Estado actual del pedido (COMPLETED, OUT_OF_STOCK, PENDING, etc.).
+   * @returns {JSX.Element} Icono representativo del estado.
+   */
   const getStatusIcon = (status) => {
     switch(status) {
       case 'COMPLETED': return <CheckCircle className="w-5 h-5 text-blue-600" />;
@@ -69,7 +91,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      {/* Header */}
+      {/* Encabezado */}
       <header className="bg-primary-900 text-white shadow-md">
         <div className="container mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center space-x-3">
@@ -96,7 +118,7 @@ function App() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
-          {/* Products Catalog */}
+          {/* Catálogo de Productos */}
           <div className="lg:col-span-2">
             <div className="flex items-center space-x-2 mb-6">
               <Package className="w-6 h-6 text-primary-700" />
@@ -131,7 +153,7 @@ function App() {
             </div>
           </div>
 
-          {/* Live Tracker */}
+          {/* Rastreador en Vivo */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden sticky top-6">
               <div className="bg-primary-50 p-4 border-b border-primary-100 flex justify-between items-center">
